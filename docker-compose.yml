@@ -1,0 +1,46 @@
+services:
+  database:
+    image: mysql-dev:v1
+    volumes:
+      - db-mysql-migrate:/var/lib/mysql
+    networks:
+      - app-network # Hanya terhubung ke backend
+    restart: unless-stopped
+  # ----------------------------------------------------
+  # SERVICE BACKEND (Terisolasi)
+  # ----------------------------------------------------
+  backend:
+    build: 
+      context: ./budget-tracker-backend/budget-tracker-backend-setup
+      dockerfile: dockerfile
+    networks:
+      - app-network
+    depends_on:
+      - database
+    restart: unless-stopped
+
+  # ----------------------------------------------------
+  # SERVICE FRONTEND (Terekspos ke Publik)
+  # ----------------------------------------------------
+  frontend:
+    build:
+      context: ./budget-tracker-frontend/budget-tracker-frontend-setup
+      dockerfile: dockerfile
+    ports:
+      - "3000:3000" # Mengekspos port 3000 ke mesin host (luar)
+    networks:
+      - app-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+# ----------------------------------------------------
+# DEFINISI NETWORK INTERNAL
+# ----------------------------------------------------
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  db-mysql-migrate:
+    external: true
